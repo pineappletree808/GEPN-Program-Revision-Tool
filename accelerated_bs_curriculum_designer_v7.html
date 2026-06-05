@@ -1,0 +1,459 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font-sans);}
+.toolbar{display:flex;align-items:center;gap:8px;padding:1rem 0 0.75rem;flex-wrap:wrap;}
+.toolbar-title{font-size:15px;font-weight:500;color:var(--color-text-primary);flex:1;min-width:160px;}
+.start-toggle{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--color-text-secondary);}
+.start-toggle span{font-weight:500;color:var(--color-text-primary);}
+.seg-ctrl{display:flex;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);overflow:hidden;}
+.seg-btn{background:none;border:none;padding:4px 10px;font-size:12px;cursor:pointer;color:var(--color-text-secondary);border-right:0.5px solid var(--color-border-secondary);}
+.seg-btn:last-child{border-right:none;}
+.seg-btn:hover{background:var(--color-background-secondary);}
+.seg-btn.active{background:var(--color-background-info);color:var(--color-text-info);font-weight:500;}
+.global-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:1rem;}
+.stat-card{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:0.65rem 0.85rem;}
+.stat-label{font-size:11px;color:var(--color-text-secondary);margin-bottom:3px;line-height:1.3;}
+.stat-val{font-size:18px;font-weight:500;color:var(--color-text-primary);}
+.stat-val.warn{color:var(--color-text-danger);}
+.stat-val.ok{color:var(--color-text-success);}
+.ratio-row{grid-column:1/-1;background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:0.65rem 0.85rem;}
+.ratio-bar{height:9px;border-radius:5px;background:var(--color-background-tertiary);overflow:visible;position:relative;margin:6px 0 3px;}
+.ratio-fill{height:100%;border-radius:5px;transition:width 0.25s;}
+.ratio-target{position:absolute;top:-3px;height:15px;width:2px;background:#D85A30;border-radius:1px;}
+.ratio-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--color-text-secondary);}
+.rule-pill{font-size:11px;padding:4px 10px;border-radius:20px;font-weight:500;border:0.5px solid;}
+.rule-ok{background:#E1F5EE;color:#0F6E56;border-color:#5DCAA5;}
+.rule-warn{background:#FCEBEB;color:#A32D2D;border-color:#F09595;}
+.rule-neutral{background:#F1EFE8;color:#5F5E5A;border-color:#B4B2A9;}
+.grid-wrap{overflow-x:auto;padding-bottom:4px;}
+.semesters{display:flex;gap:8px;align-items:start;min-width:min-content;}
+.sem-col{background:var(--color-background-secondary);border-radius:var(--border-radius-lg);padding:0.65rem;border:0.5px solid var(--color-border-tertiary);min-width:160px;width:160px;flex-shrink:0;}
+.sem-col.unassigned-col{border:1.5px dashed var(--color-border-secondary);background:transparent;}
+.sem-header{display:flex;align-items:flex-start;gap:4px;margin-bottom:4px;}
+.sem-header-text{flex:1;}
+.sem-title{font-size:13px;font-weight:500;color:var(--color-text-primary);}
+.sem-season{font-size:11px;color:var(--color-text-secondary);margin-top:1px;}
+.sem-actions{display:flex;gap:2px;flex-shrink:0;}
+.icon-btn{background:none;border:none;cursor:pointer;padding:2px;color:var(--color-text-secondary);font-size:14px;border-radius:3px;display:flex;align-items:center;}
+.icon-btn:hover{background:var(--color-background-secondary);color:var(--color-text-primary);}
+.icon-btn.danger:hover{color:var(--color-text-danger);}
+.sem-stats{padding:6px 0;border-bottom:0.5px solid var(--color-border-tertiary);margin-bottom:6px;font-size:11px;color:var(--color-text-secondary);line-height:1.7;}
+.ok{color:var(--color-text-success);}
+.warn{color:var(--color-text-danger);}
+.drop-zone{min-height:50px;border-radius:var(--border-radius-md);border:1.5px dashed transparent;transition:border-color 0.12s,background 0.12s;}
+.drop-zone.drag-over{border-color:#378ADD;background:#E6F1FB22;}
+.add-sem-col{min-width:44px;width:44px;flex-shrink:0;display:flex;align-items:flex-start;padding-top:4px;}
+.add-sem-btn{width:100%;padding:8px 4px;background:none;border:1px dashed var(--color-border-tertiary);border-radius:var(--border-radius-lg);cursor:pointer;color:var(--color-text-secondary);font-size:18px;display:flex;align-items:center;justify-content:center;}
+.add-sem-btn:hover{border-color:var(--color-border-secondary);color:var(--color-text-primary);}
+.course-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:6px 8px;margin-bottom:5px;cursor:grab;user-select:none;position:relative;}
+.course-card:active{cursor:grabbing;}
+.course-card.dragging{opacity:0.35;}
+.course-card.grad-card{border-left:3px solid #7F77DD;}
+.c-name-row{display:flex;align-items:flex-start;gap:4px;}
+.c-name{font-size:11px;font-weight:500;color:var(--color-text-primary);flex:1;line-height:1.3;}
+.c-actions{display:flex;gap:2px;opacity:0;transition:opacity 0.15s;flex-shrink:0;}
+.course-card:hover .c-actions{opacity:1;}
+.c-badges{display:flex;gap:3px;margin-top:4px;flex-wrap:wrap;align-items:center;}
+.badge{font-size:10px;padding:2px 5px;border-radius:3px;font-weight:500;}
+.badge-lab{background:#E1F5EE;color:#0F6E56;}
+.badge-did{background:#E6F1FB;color:#185FA5;}
+.badge-grad{background:#EEEDFE;color:#3C3489;}
+.badge-pre{background:#F1EFE8;color:#5F5E5A;}
+.badge-cr{background:var(--color-background-secondary);color:var(--color-text-secondary);}
+.paired-dot{width:6px;height:6px;border-radius:50%;background:#EF9F27;display:inline-block;margin-left:3px;flex-shrink:0;margin-top:3px;}
+.add-btn{width:100%;font-size:11px;padding:5px;color:var(--color-text-secondary);background:none;border:1px dashed var(--color-border-tertiary);border-radius:var(--border-radius-md);cursor:pointer;margin-top:4px;}
+.add-btn:hover{border-color:var(--color-border-secondary);color:var(--color-text-primary);}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;z-index:100;}
+.modal{background:var(--color-background-primary);border-radius:var(--border-radius-lg);border:0.5px solid var(--color-border-tertiary);padding:1.25rem;min-width:280px;max-width:340px;width:90%;}
+.modal h3{font-size:14px;font-weight:500;margin-bottom:1rem;color:var(--color-text-primary);}
+.form-row{margin-bottom:0.75rem;}
+.form-row label{display:block;font-size:12px;color:var(--color-text-secondary);margin-bottom:4px;}
+.form-row input,.form-row select{width:100%;font-size:13px;padding:6px 8px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary);}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:1rem;}
+.btn-primary{font-size:12px;padding:5px 12px;background:var(--color-background-info);color:var(--color-text-info);border:none;border-radius:var(--border-radius-md);cursor:pointer;font-weight:500;}
+.btn-secondary{font-size:12px;padding:5px 12px;background:none;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);cursor:pointer;color:var(--color-text-secondary);}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--color-text-secondary);padding:0.5rem 0 0;}
+</style>
+
+<h2 style="position:absolute;width:1px;height:1px;overflow:hidden">Accelerated BS curriculum designer v7</h2>
+
+<div class="toolbar">
+  <span class="toolbar-title">Accelerated BS curriculum designer</span>
+  <div class="start-toggle">
+    <span>Start:</span>
+    <div class="seg-ctrl">
+      <button class="seg-btn active" id="tog-spring" onclick="setStart('Spring')">Spring</button>
+      <button class="seg-btn" id="tog-summer" onclick="setStart('Summer')">Summer</button>
+      <button class="seg-btn" id="tog-fall" onclick="setStart('Fall')">Fall</button>
+    </div>
+  </div>
+  <button onclick="openAddModal(null)" style="font-size:12px;padding:4px 10px"><i class="ti ti-plus" aria-hidden="true"></i> Add course</button>
+  <button onclick="resetAll()" style="font-size:12px;padding:4px 10px"><i class="ti ti-refresh" aria-hidden="true"></i> Reset</button>
+  <button onclick="sendPrompt('I want to add a new validation rule to the curriculum designer')" style="font-size:12px;padding:4px 10px">+ Add rule ↗</button>
+</div>
+
+<div class="global-stats" id="global-stats"></div>
+<div class="grid-wrap"><div class="semesters" id="semesters"></div></div>
+<div class="legend">
+  <span style="font-weight:500;color:var(--color-text-primary)">Legend:</span>
+  <span><span class="badge badge-lab">lab</span> = clinical/lab (counts toward 40%)</span>
+  <span><span class="badge badge-did">didactic</span></span>
+  <span><span class="badge badge-grad">graduate</span> purple left border</span>
+  <span><span class="badge badge-pre">prelicensure</span></span>
+  <span><i class="ti ti-circle-filled" style="color:#EF9F27;font-size:10px" aria-hidden="true"></i> paired</span>
+</div>
+<div id="modal-root"></div>
+
+<script>
+const SEASON_SEQ=['Spring','Summer','Fall'];
+
+let startSeason='Spring';
+
+function seasonsFrom(start){
+  const idx=SEASON_SEQ.indexOf(start);
+  const out=[];
+  for(let i=0;i<8;i++) out.push(SEASON_SEQ[(idx+i)%3]);
+  return out;
+}
+
+function setStart(s){
+  startSeason=s;
+  ['Spring','Summer','Fall'].forEach(x=>{
+    document.getElementById('tog-'+x.toLowerCase()).classList.toggle('active',x===s);
+  });
+  updateSemSeasons();
+  render();
+}
+
+function updateSemSeasons(){
+  const seq=seasonsFrom(startSeason);
+  semesters.forEach((sem,i)=>{sem.sub=seq[i]||seq[seq.length-1];});
+}
+
+let semCounter=6, uidCounter=100;
+function uid(){return 'cx'+(uidCounter++);}
+function semUid(){return 's'+(semCounter++);}
+
+let semesters=[
+  {id:'s1',title:'Sem 1',sub:'Spring'},
+  {id:'s2',title:'Sem 2',sub:'Summer'},
+  {id:'s3',title:'Sem 3',sub:'Fall'},
+  {id:'s4',title:'Sem 4',sub:'Spring'},
+  {id:'s5',title:'Sem 5',sub:'Summer'},
+];
+
+const BASE=[
+  {id:'c1', name:'NXX Pathophysiology',  cr:3, type:'didactic', sem:'s1', pair:null},
+  {id:'c2', name:'N210+N220 combo',       cr:4, type:'didactic', sem:'s1', pair:'c3'},
+  {id:'c3', name:'N210+N220 lab',         cr:6, type:'lab',      sem:'s1', pair:'c2'},
+  {id:'c4', name:'Pharm (N220)',          cr:3, type:'didactic', sem:'s1', pair:null},
+  {id:'c5', name:'New global HAP',        cr:3, type:'didactic', sem:'s2', pair:'c6'},
+  {id:'c6', name:'New global HAP lab',    cr:2, type:'lab',      sem:'s2', pair:'c5'},
+  {id:'c7', name:'NXX Psych nursing',     cr:2, type:'didactic', sem:'s2', pair:'c8'},
+  {id:'c8', name:'NXX Psych nursing lab', cr:2, type:'lab',      sem:'s2', pair:'c7'},
+  {id:'c9', name:'N740 Health Policy',    cr:3, type:'didactic', sem:'s2', pair:null},
+  {id:'c10',name:'New med/surg',          cr:4, type:'didactic', sem:'s3', pair:'c11'},
+  {id:'c11',name:'New med/surg lab',      cr:6, type:'lab',      sem:'s3', pair:'c10'},
+  {id:'c12',name:'N620 Research/EBP',     cr:3, type:'didactic', sem:'s3', pair:null},
+  {id:'c13',name:'New peds',              cr:2, type:'didactic', sem:'s4', pair:'c14'},
+  {id:'c14',name:'New peds lab',          cr:2, type:'lab',      sem:'s4', pair:'c13'},
+  {id:'c15',name:'New OB',                cr:2, type:'didactic', sem:'s4', pair:'c16'},
+  {id:'c16',name:'New OB lab',            cr:2, type:'lab',      sem:'s4', pair:'c15'},
+  {id:'c17',name:'N662 Leadership',       cr:3, type:'didactic', sem:'s4', pair:null},
+  {id:'c18',name:'New leadership/EBP',    cr:1, type:'didactic', sem:'s5', pair:'c19'},
+  {id:'c19',name:'New leadership lab',    cr:3, type:'lab',      sem:'s5', pair:'c18'},
+];
+
+let courses=JSON.parse(JSON.stringify(BASE));
+let dragId=null;
+
+function resetAll(){
+  startSeason='Spring';
+  ['Spring','Summer','Fall'].forEach(x=>{
+    document.getElementById('tog-'+x.toLowerCase()).classList.toggle('active',x==='Spring');
+  });
+  semesters=[
+    {id:'s1',title:'Sem 1',sub:'Spring'},
+    {id:'s2',title:'Sem 2',sub:'Summer'},
+    {id:'s3',title:'Sem 3',sub:'Fall'},
+    {id:'s4',title:'Sem 4',sub:'Spring'},
+    {id:'s5',title:'Sem 5',sub:'Summer'},
+  ];
+  courses=JSON.parse(JSON.stringify(BASE));
+  semCounter=6; uidCounter=100;
+  render();
+}
+
+function isGrad(name){const m=name.match(/[Nn](\d{3})/);return m&&parseInt(m[1])>=500;}
+function isLab(c){return c.type==='lab';}
+function byId(id){return courses.find(c=>c.id===id);}
+function semCourses(sid){return courses.filter(c=>c.sem===sid);}
+
+function semStats(sid){
+  const cs=semCourses(sid);
+  const total=cs.reduce((a,c)=>a+c.cr,0);
+  const lab=cs.filter(isLab).reduce((a,c)=>a+c.cr,0);
+  const did=cs.filter(c=>!isLab(c)).reduce((a,c)=>a+c.cr,0);
+  const grad=cs.filter(c=>isGrad(c.name)).reduce((a,c)=>a+c.cr,0);
+  const pre=cs.filter(c=>!isGrad(c.name)).reduce((a,c)=>a+c.cr,0);
+  return{total,lab,did,grad,pre,ratio:total>0?lab/total:0,count:cs.length};
+}
+
+function globalStats(){
+  const active=courses.filter(c=>c.sem!=='unassigned');
+  const total=active.reduce((a,c)=>a+c.cr,0);
+  const lab=active.filter(isLab).reduce((a,c)=>a+c.cr,0);
+  const did=active.filter(c=>!isLab(c)).reduce((a,c)=>a+c.cr,0);
+  const grad=active.filter(c=>isGrad(c.name)).reduce((a,c)=>a+c.cr,0);
+  const pre=active.filter(c=>!isGrad(c.name)).reduce((a,c)=>a+c.cr,0);
+  const unassigned=courses.filter(c=>c.sem==='unassigned').length;
+  return{total,lab,did,grad,pre,ratio:total>0?lab/total:0,unassigned};
+}
+
+function removeSemester(sid){
+  if(semesters.length<=3)return;
+  courses.forEach(c=>{if(c.sem===sid)c.sem='unassigned';});
+  semesters=semesters.filter(s=>s.id!==sid);
+  updateSemSeasons();
+  render();
+}
+
+function moveCourse(cid,tsem){
+  const c=byId(cid);if(!c)return;
+  c.sem=tsem;
+  if(c.pair){const p=byId(c.pair);if(p)p.sem=tsem;}
+  render();
+}
+
+function deleteCourse(cid){
+  const c=byId(cid);if(!c)return;
+  if(c.pair){const p=byId(c.pair);if(p)p.pair=null;}
+  courses=courses.filter(x=>x.id!==cid);
+  render();
+}
+
+let _modalSave=null;
+
+function openEditModal(cid){
+  const c=byId(cid);
+  showModal({title:'Edit course',name:c.name,cr:c.cr,type:c.type,
+    onSave:(name,cr,type)=>{c.name=name;c.cr=cr;c.type=type;render();}});
+}
+
+function openAddModal(semId){
+  showModal({title:'Add course',name:'',cr:3,type:'didactic',
+    onSave:(name,cr,type)=>{
+      courses.push({id:uid(),name,cr,type,sem:semId||'unassigned',pair:null});
+      render();
+    }});
+}
+
+function openAddSemModal(){
+  if(semesters.length>=5)return;
+  const n=semesters.length+1;
+  const seq=seasonsFrom(startSeason);
+  const sugSub=seq[n-1]||seq[seq.length-1];
+  const root=document.getElementById('modal-root');
+  _modalSave=null;
+  root.innerHTML=`
+  <div class="modal-bg" id="mbg">
+    <div class="modal">
+      <h3>Add semester</h3>
+      <div class="form-row"><label>Label</label><input id="m-semtitle" value="Sem ${n}"></div>
+      <div class="form-row"><label>Season</label><input id="m-semsub" value="${sugSub}" readonly style="color:var(--color-text-secondary)"><div style="font-size:11px;color:var(--color-text-secondary);margin-top:3px">Season is set automatically by start semester</div></div>
+      <div class="modal-btns">
+        <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveSemModal()">Add</button>
+      </div>
+    </div>
+  </div>`;
+  document.getElementById('mbg').addEventListener('click',e=>{if(e.target.id==='mbg')closeModal();});
+}
+
+function saveSemModal(){
+  const title=document.getElementById('m-semtitle').value.trim()||('Sem '+(semesters.length+1));
+  closeModal();
+  const seq=seasonsFrom(startSeason);
+  const sub=seq[semesters.length]||seq[seq.length-1];
+  semesters.push({id:semUid(),title,sub});
+  render();
+}
+
+function showModal({title,name,cr,type,onSave}){
+  _modalSave=onSave;
+  const root=document.getElementById('modal-root');
+  root.innerHTML=`
+  <div class="modal-bg" id="mbg">
+    <div class="modal">
+      <h3>${title}</h3>
+      <div class="form-row"><label>Course name / number</label><input id="m-name" value="${name}" placeholder="e.g. N505 Health Assessment"></div>
+      <div class="form-row"><label>Credits</label><input id="m-cr" type="number" min="1" max="12" step="1" value="${cr}"></div>
+      <div class="form-row"><label>Type</label>
+        <select id="m-type">
+          <option value="didactic"${type==='didactic'?' selected':''}>Didactic</option>
+          <option value="lab"${type==='lab'?' selected':''}>Lab (clinical)</option>
+        </select>
+      </div>
+      <div id="m-grad-note" style="font-size:11px;color:#7F77DD;min-height:16px;margin-bottom:0.5rem;"></div>
+      <div class="modal-btns">
+        <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveModal()">Save</button>
+      </div>
+    </div>
+  </div>`;
+  document.getElementById('mbg').addEventListener('click',e=>{if(e.target.id==='mbg')closeModal();});
+  document.getElementById('m-name').addEventListener('input',updateGradNote);
+  updateGradNote();
+}
+
+function updateGradNote(){
+  const n=document.getElementById('m-name');
+  const note=document.getElementById('m-grad-note');
+  if(!n||!note)return;
+  note.textContent=isGrad(n.value)?'⚡ Number ≥500 → graduate (async online)':'';
+}
+
+function saveModal(){
+  const name=document.getElementById('m-name').value.trim();
+  const cr=parseInt(document.getElementById('m-cr').value)||1;
+  const type=document.getElementById('m-type').value;
+  if(!name)return;
+  const fn=_modalSave;
+  closeModal();
+  if(fn)fn(name,cr,type);
+}
+
+function closeModal(){document.getElementById('modal-root').innerHTML='';}
+
+function render(){renderGlobal();renderSemesters();}
+
+function renderGlobal(){
+  const g=globalStats();
+  const pct=(g.ratio*100).toFixed(1);
+  const ratioOk=g.ratio>=0.40;
+  const creditsOk=g.total>=56;
+  const unassignedOk=g.unassigned===0;
+  document.getElementById('global-stats').innerHTML=`
+    <div class="stat-card">
+      <div class="stat-label">Total credits (assigned)</div>
+      <div class="stat-val ${creditsOk?'ok':'warn'}">${g.total}<span style="font-size:12px;font-weight:400;color:var(--color-text-secondary)"> / min 56</span></div>
+    </div>
+    <div class="stat-card"><div class="stat-label">Lab (clinical) credits</div><div class="stat-val">${g.lab} cr</div></div>
+    <div class="stat-card"><div class="stat-label">Didactic credits</div><div class="stat-val">${g.did} cr</div></div>
+    <div class="stat-card"><div class="stat-label">Graduate</div><div class="stat-val" style="color:#534AB7">${g.grad} cr</div></div>
+    <div class="stat-card"><div class="stat-label">Unassigned courses</div><div class="stat-val ${unassignedOk?'':'warn'}">${g.unassigned}</div></div>
+    <div class="ratio-row">
+      <div class="ratio-labels">
+        <span>0%</span>
+        <span style="font-weight:500;color:${ratioOk?'var(--color-text-success)':'var(--color-text-danger)'}">${pct}% lab &nbsp;${ratioOk?'✓':'⚠ below 40% minimum'}</span>
+        <span>100%</span>
+      </div>
+      <div class="ratio-bar">
+        <div class="ratio-fill" style="width:${Math.min(100,g.ratio*100).toFixed(1)}%;background:${ratioOk?'#1D9E75':'#D85A30'}"></div>
+        <div class="ratio-target" style="left:40%"></div>
+      </div>
+      <div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;">
+        <span class="rule-pill ${creditsOk?'rule-ok':'rule-warn'}">${creditsOk?'✓':'⚠'} Min 56 cr ${creditsOk?'met ('+g.total+' cr)':'not met ('+g.total+' cr)'}</span>
+        <span class="rule-pill ${ratioOk?'rule-ok':'rule-warn'}">${ratioOk?'✓':'⚠'} ≥40% lab ${ratioOk?'met ('+pct+'%)':'not met ('+pct+'%)'}</span>
+        <span class="rule-pill ${unassignedOk?'rule-ok':'rule-warn'}">${unassignedOk?'✓':'⚠'} ${unassignedOk?'No unassigned courses':g.unassigned+' course'+(g.unassigned!==1?'s':'')+' unassigned'}</span>
+        <span class="rule-pill rule-neutral">${semesters.length} semester${semesters.length!==1?'s':''} (min 3, max 5)</span>
+      </div>
+    </div>`;
+}
+
+function renderSemesters(){
+  const container=document.getElementById('semesters');
+  container.innerHTML='';
+
+  semesters.forEach(sem=>{
+    const st=semStats(sem.id);
+    const ratioOk=st.total===0||st.ratio>=0.40;
+    const canRemove=semesters.length>3;
+    const col=document.createElement('div');
+    col.className='sem-col';
+    col.innerHTML=`
+      <div class="sem-header">
+        <div class="sem-header-text">
+          <div class="sem-title">${sem.title}</div>
+          <div class="sem-season">${sem.sub}</div>
+        </div>
+        <div class="sem-actions">
+          ${canRemove?`<button class="icon-btn danger" onclick="removeSemester('${sem.id}')" title="Remove semester"><i class="ti ti-trash" aria-hidden="true"></i></button>`:''}
+        </div>
+      </div>
+      <div class="sem-stats">
+        <div>${st.count} course${st.count!==1?'s':''} &middot; <strong>${st.total} cr</strong></div>
+        <div>Didactic: ${st.did} cr &middot; Lab: ${st.lab} cr</div>
+        <div>Ratio: <span class="${ratioOk?'ok':'warn'}">${st.total>0?(st.ratio*100).toFixed(0)+'%':'—'} ${st.total>0?(ratioOk?'✓':'⚠'):''}</span></div>
+        <div>Grad: ${st.grad} cr &middot; Pre: ${st.pre} cr</div>
+      </div>
+      <div class="drop-zone" id="dz-${sem.id}"></div>`;
+    container.appendChild(col);
+
+    const dz=col.querySelector('.drop-zone');
+    semCourses(sem.id).forEach(c=>dz.appendChild(makeCard(c)));
+    const ab=document.createElement('button');
+    ab.className='add-btn';
+    ab.innerHTML='<i class="ti ti-plus" aria-hidden="true"></i> add course';
+    ab.onclick=()=>openAddModal(sem.id);
+    dz.appendChild(ab);
+
+    dz.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='move';dz.classList.add('drag-over');});
+    dz.addEventListener('dragleave',e=>{if(!dz.contains(e.relatedTarget))dz.classList.remove('drag-over');});
+    dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('drag-over');if(dragId)moveCourse(dragId,sem.id);});
+  });
+
+  const unassigned=courses.filter(c=>c.sem==='unassigned');
+  const ucol=document.createElement('div');
+  ucol.className='sem-col unassigned-col';
+  ucol.innerHTML=`
+    <div class="sem-header"><div class="sem-header-text">
+      <div style="font-size:13px;font-weight:500;color:var(--color-text-secondary)">Unassigned</div>
+      <div style="font-size:11px;color:var(--color-text-secondary)">${unassigned.length>0?unassigned.length+' course'+(unassigned.length!==1?'s':''):'empty'}</div>
+    </div></div>
+    <div class="drop-zone" id="dz-unassigned"></div>`;
+  container.appendChild(ucol);
+
+  const udz=ucol.querySelector('.drop-zone');
+  unassigned.forEach(c=>udz.appendChild(makeCard(c)));
+  udz.addEventListener('dragover',e=>{e.preventDefault();udz.classList.add('drag-over');});
+  udz.addEventListener('dragleave',e=>{if(!udz.contains(e.relatedTarget))udz.classList.remove('drag-over');});
+  udz.addEventListener('drop',e=>{e.preventDefault();udz.classList.remove('drag-over');if(dragId)moveCourse(dragId,'unassigned');});
+
+  if(semesters.length<5){
+    const acol=document.createElement('div');
+    acol.className='add-sem-col';
+    acol.innerHTML=`<button class="add-sem-btn" onclick="openAddSemModal()" title="Add semester"><i class="ti ti-plus" aria-hidden="true"></i></button>`;
+    container.appendChild(acol);
+  }
+}
+
+function makeCard(c){
+  const grad=isGrad(c.name);
+  const card=document.createElement('div');
+  card.className='course-card'+(grad?' grad-card':'');
+  card.draggable=true;
+  card.dataset.id=c.id;
+  const bc=isLab(c)?'badge-lab':'badge-did';
+  card.innerHTML=`
+    <div class="c-name-row">
+      <span class="c-name">${c.name}</span>
+      ${c.pair?'<span class="paired-dot" title="Paired"></span>':''}
+      <div class="c-actions">
+        <button class="icon-btn" onclick="openEditModal('${c.id}')" title="Edit"><i class="ti ti-edit" aria-hidden="true"></i></button>
+        <button class="icon-btn danger" onclick="deleteCourse('${c.id}')" title="Remove"><i class="ti ti-trash" aria-hidden="true"></i></button>
+      </div>
+    </div>
+    <div class="c-badges">
+      <span class="badge ${bc}">${isLab(c)?'lab':'didactic'}</span>
+      <span class="badge badge-cr">${c.cr} cr</span>
+      <span class="badge ${grad?'badge-grad':'badge-pre'}">${grad?'grad':'pre'}</span>
+    </div>`;
+  card.addEventListener('dragstart',e=>{dragId=c.id;setTimeout(()=>card.classList.add('dragging'),0);e.dataTransfer.effectAllowed='move';});
+  card.addEventListener('dragend',()=>{card.classList.remove('dragging');dragId=null;document.querySelectorAll('.drop-zone').forEach(z=>z.classList.remove('drag-over'));});
+  return card;
+}
+
+render();
+</script>
